@@ -238,6 +238,20 @@ public class PostsTests
     }
 
     [Fact]
+    public async Task Delete_VideoPost_RemovesVideoFileFromStorage()
+    {
+        var (client, _) = await CreateUser();
+        var response = await client.PostAsync("/posts", PostForm("Відео на видалення", "video/mp4"));
+        var post = (await response.ReadEnvelope<PostResponse>()).Data!;
+        var url = post.Media[0].Url;
+
+        var delete = await client.DeleteAsync($"/posts/{post.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.True(_factory.Files.WasDeleted(url));
+    }
+
+    [Fact]
     public async Task Delete_WhenStorageFailsForOnePhoto_StillDeletesPostAndOtherPhoto()
     {
         var (client, _) = await CreateUser();

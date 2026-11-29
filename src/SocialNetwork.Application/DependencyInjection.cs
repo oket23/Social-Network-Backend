@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SocialNetwork.Application.Auth;
+using SocialNetwork.Application.Comments;
 using SocialNetwork.Application.Posts;
 using SocialNetwork.Application.Storage;
 using SocialNetwork.Application.Users;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<IPostService, PostService>();
+        services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<IFileCleanupService, FileCleanupService>();
 
         return services;
