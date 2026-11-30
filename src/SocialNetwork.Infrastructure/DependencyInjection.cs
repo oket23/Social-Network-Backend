@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SocialNetwork.Application.Auth;
+using SocialNetwork.Application.Comments;
 using SocialNetwork.Application.Common.Abstractions;
 using SocialNetwork.Application.Posts;
 using SocialNetwork.Application.Storage;
@@ -93,6 +94,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IPostRepository, PostRepository>();
+        services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IFailedFileDeletionRepository, FailedFileDeletionRepository>();
     }
 

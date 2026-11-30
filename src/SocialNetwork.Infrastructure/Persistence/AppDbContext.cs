@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SocialNetwork.Domain.Auth;
+using SocialNetwork.Domain.Comments;
 using SocialNetwork.Domain.Posts;
 using SocialNetwork.Domain.Users;
 
@@ -24,6 +25,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>, I
     public DbSet<Post> Posts => Set<Post>();
 
     public DbSet<PostMedia> PostMedia => Set<PostMedia>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

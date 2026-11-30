@@ -49,11 +49,14 @@ flowchart LR
 Domain/Users              Application/Users              Infrastructure/Persistence/Configurations/Users
 Domain/Auth               Application/Auth               Infrastructure/Persistence/Configurations/Auth
 Domain/Posts              Application/Posts              Infrastructure/Persistence/Configurations/Posts
+Domain/Comments           Application/Comments           Infrastructure/Persistence/Configurations/Comments
 ```
 
 Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет),
-**Posts** (пости з 1–10 фото, стрічка, перевірка власника при редагуванні й видаленні).
-Заплановані за ТЗ: Stories, Reels, Social (likes, comments, follows, saved), Direct (чат, SignalR),
+**Posts** (пости з 1–10 фото, стрічка, перевірка власника при редагуванні й видаленні),
+**Comments** (коментарі під дописом, перевірка власника при видаленні; залежить від `IPostService` —
+перевіряє, що пост існує й видимий, перш ніж показати чи додати коментар).
+Заплановані за ТЗ: Stories, Reels, Social (likes, follows, saved), Direct (чат, SignalR),
 Notifications, Explore/Search, Settings.
 
 **Правило меж:** модуль не використовує репозиторії іншого модуля напряму — лише його сервіс-інтерфейс
@@ -144,6 +147,8 @@ erDiagram
     users ||--o{ refresh_tokens : "має"
     users ||--o{ posts : "автор"
     posts ||--|{ post_media : "1-10 фото/відео"
+    posts ||--o{ comments : "коментарі"
+    users ||--o{ comments : "автор"
     users ||--o{ user_roles : ""
     roles ||--o{ user_roles : ""
 
@@ -186,6 +191,13 @@ erDiagram
         int position "порядок у каруселі"
         timestamptz created_at
     }
+    comments {
+        uuid id PK
+        uuid post_id FK
+        uuid author_id FK
+        varchar text "2200"
+        timestamptz created_at "індекс (post_id, created_at)"
+    }
     failed_file_deletions {
         uuid id PK
         varchar url "500, файл у S3, що не вдалося видалити"
@@ -209,6 +221,13 @@ erDiagram
   `(created_at, id)` останнього поста (не лише `created_at` — інакше пости з однаковим часом створення
   губились на межі сторінок), тож нові пости зверху не зсувають сторінки й не дають дублів.
 
+**Коментарі:**
+- Фізично видаляються (без `deleted_at`) — автор може видалити лише свій коментар (403 інакше).
+- Видимість завʼязана на пост: `HasQueryFilter` на `comments` перевіряє `post.deleted_at`/`post.author.deleted_at`
+  так само, як `post_media` — видалення допису прибирає і його коментарі з усіх відповідей API без зайвого коду
+  в `PostService` (без циклічної залежності Posts ↔ Comments на рівні сервісів).
+- Пагінація курсором — так само, як у постів: `?cursor=<nextCursor>&limit=20`, новіші коментарі зверху.
+
 **Стійке видалення файлів:** якщо видалення файлу зі сховища (старий аватар, фото/відео видаленого поста)
 падає мережевою помилкою, запит користувача все одно завершується успішно — рядок потрапляє в
 `failed_file_deletions` (`IFileCleanupService`), а фонова служба `FileCleanupBackgroundService`
@@ -220,7 +239,7 @@ erDiagram
 Назви таблиць і колонок — у `snake_case` (стандарт PostgreSQL), налаштовано через `UseSnakeCaseNamingConvention()`.
 
 Заплановані зв'язки: `follows (follower_id, following_id)` — self-referencing many-to-many;
-`stories`, `comments`, `likes`, `saved_posts`,
+`stories`, `likes`, `saved_posts`,
 `chats`, `messages`, `notifications`, `chat_themes`.
 
 ## Середовища
