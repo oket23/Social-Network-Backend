@@ -340,6 +340,29 @@ namespace SocialNetwork.Infrastructure.Persistence.Migrations
                     b.ToTable("posts", (string)null);
                 });
 
+            modelBuilder.Entity("SocialNetwork.Domain.Posts.PostLike", b =>
+                {
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("PostId", "UserId")
+                        .HasName("pk_post_likes");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_post_likes_user_id");
+
+                    b.ToTable("post_likes", (string)null);
+                });
+
             modelBuilder.Entity("SocialNetwork.Domain.Posts.PostMedia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -641,6 +664,27 @@ namespace SocialNetwork.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_posts_users_author_id");
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("SocialNetwork.Domain.Posts.PostLike", b =>
+                {
+                    b.HasOne("SocialNetwork.Domain.Posts.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_post_likes_posts_post_id");
+
+                    b.HasOne("SocialNetwork.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_post_likes_users_user_id");
+
+                    b.Navigation("Post");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SocialNetwork.Domain.Posts.PostMedia", b =>

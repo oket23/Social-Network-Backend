@@ -53,10 +53,10 @@ Domain/Comments           Application/Comments           Infrastructure/Persiste
 ```
 
 Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет),
-**Posts** (пости з 1–10 фото, стрічка, перевірка власника при редагуванні й видаленні),
+**Posts** (пости з 1–10 фото/відео, стрічка, вподобайки, перевірка власника при редагуванні й видаленні),
 **Comments** (коментарі під дописом, перевірка власника при видаленні; залежить від `IPostService` —
 перевіряє, що пост існує й видимий, перш ніж показати чи додати коментар).
-Заплановані за ТЗ: Stories, Reels, Social (likes, follows, saved), Direct (чат, SignalR),
+Заплановані за ТЗ: Stories, Reels, Social (follows, saved), Direct (чат, SignalR),
 Notifications, Explore/Search, Settings.
 
 **Правило меж:** модуль не використовує репозиторії іншого модуля напряму — лише його сервіс-інтерфейс
@@ -147,6 +147,8 @@ erDiagram
     users ||--o{ refresh_tokens : "має"
     users ||--o{ posts : "автор"
     posts ||--|{ post_media : "1-10 фото/відео"
+    posts ||--o{ post_likes : "вподобайки"
+    users ||--o{ post_likes : "ставить"
     posts ||--o{ comments : "коментарі"
     users ||--o{ comments : "автор"
     users ||--o{ user_roles : ""
@@ -191,6 +193,11 @@ erDiagram
         int position "порядок у каруселі"
         timestamptz created_at
     }
+    post_likes {
+        uuid post_id PK "FK, ключ (post_id, user_id)"
+        uuid user_id PK "FK"
+        timestamptz created_at
+    }
     comments {
         uuid id PK
         uuid post_id FK
@@ -221,6 +228,15 @@ erDiagram
   `(created_at, id)` останнього поста (не лише `created_at` — інакше пости з однаковим часом створення
   губились на межі сторінок), тож нові пости зверху не зсувають сторінки й не дають дублів.
 
+**Вподобайки:**
+- `POST` / `DELETE /posts/{id}/like` ідемпотентні: повторний запит дає 200 з тим самим лічильником.
+- Одну вподобайку на користувача гарантує сама БД — складений ключ `(post_id, user_id)`. Додавання — один запит
+  `INSERT ... ON CONFLICT DO NOTHING`: «перевірити, чи є, а потім додати» при двох одночасних натисканнях дало б помилку.
+  Тому `IPostLikeRepository` (єдиний виняток разом з `RevokeAllForUser`) пише в БД одразу, без `IUnitOfWork`.
+- Лічильник рахується з `post_likes`, а не зберігається окремою колонкою — не може розійтися з реальністю.
+  Для сторінки стрічки це один додатковий запит (`GROUP BY post_id`), а не запит на кожен допис.
+- Живуть у модулі Posts: окремий модуль залежав би від Posts (видимість допису), а Posts — від нього (лічильник у стрічці).
+
 **Коментарі:**
 - Фізично видаляються (без `deleted_at`) — автор може видалити лише свій коментар (403 інакше).
 - Видимість завʼязана на пост: `HasQueryFilter` на `comments` перевіряє `post.deleted_at`/`post.author.deleted_at`
@@ -239,7 +255,7 @@ erDiagram
 Назви таблиць і колонок — у `snake_case` (стандарт PostgreSQL), налаштовано через `UseSnakeCaseNamingConvention()`.
 
 Заплановані зв'язки: `follows (follower_id, following_id)` — self-referencing many-to-many;
-`stories`, `likes`, `saved_posts`,
+`stories`, `saved_posts`,
 `chats`, `messages`, `notifications`, `chat_themes`.
 
 ## Середовища

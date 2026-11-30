@@ -76,6 +76,28 @@ public class PostsController : ControllerBase
         return Ok(new ApiSuccessResponse("Пост видалено."));
     }
 
+    /// <summary>Поставити вподобайку. Повторний запит нічого не змінює (200 з тим самим лічильником).</summary>
+    [HttpPost("{id:guid}/like")]
+    [ProducesResponseType<ApiSuccessResponse<PostLikeResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Like(Guid id, CancellationToken ct)
+    {
+        var like = await _postService.Like(id, ct);
+        return Ok(new ApiSuccessResponse<PostLikeResponse>(like));
+    }
+
+    /// <summary>Зняти вподобайку. Повторний запит нічого не змінює (200 з тим самим лічильником).</summary>
+    [HttpDelete("{id:guid}/like")]
+    [ProducesResponseType<ApiSuccessResponse<PostLikeResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Unlike(Guid id, CancellationToken ct)
+    {
+        var like = await _postService.Unlike(id, ct);
+        return Ok(new ApiSuccessResponse<PostLikeResponse>(like));
+    }
+
     /// <summary>Стрічка, новіші зверху. Наступна сторінка — ?cursor={nextCursor}.</summary>
     [HttpGet("/feed")]
     [ProducesResponseType<ApiSuccessResponse<CursorPage<PostResponse>>>(StatusCodes.Status200OK)]

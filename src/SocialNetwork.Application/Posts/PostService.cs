@@ -21,6 +21,7 @@ public class PostService : IPostService
     private const string PrivateAccountMessage = "Це приватний акаунт.";
 
     private readonly IPostRepository _postRepository;
+    private readonly IPostLikeRepository _postLikeRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
     private readonly IFileStorage _fileStorage;
@@ -30,6 +31,7 @@ public class PostService : IPostService
 
     public PostService(
         IPostRepository postRepository,
+        IPostLikeRepository postLikeRepository,
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
         IFileStorage fileStorage,
@@ -38,6 +40,7 @@ public class PostService : IPostService
         IValidator<CreatePostRequest> createValidator)
     {
         _postRepository = postRepository;
+        _postLikeRepository = postLikeRepository;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _fileStorage = fileStorage;
@@ -128,7 +131,7 @@ public class PostService : IPostService
     {
         var viewerId = _currentUser.GetCurrentUserId();
         var posts = await _postRepository.GetFeed(viewerId, PostCursor.Decode(request.Cursor), request.Limit + 1, ct);
-        return ToPage(posts, request.Limit, viewerId);
+        return await ToPage(posts, request.Limit, viewerId, ct);
     }
 
     public async Task<CursorPage<PostResponse>> GetUserPosts(
@@ -145,10 +148,35 @@ public class PostService : IPostService
 
         var before = PostCursor.Decode(request.Cursor);
         var posts = await _postRepository.GetByAuthor(author.Id, before, request.Limit + 1, ct);
-        return ToPage(posts, request.Limit, viewerId);
+        return await ToPage(posts, request.Limit, viewerId, ct);
+    }
+
+    public async Task<PostLikeResponse> Like(Guid id, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        await EnsureVisible(id, viewerId, ct);
+
+        await _postLikeRepository.Add(id, viewerId, ct);
+        return await GetLikeState(id, viewerId, ct);
+    }
+
+    public async Task<PostLikeResponse> Unlike(Guid id, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        await EnsureVisible(id, viewerId, ct);
+
+        await _postLikeRepository.Remove(id, viewerId, ct);
+        return await GetLikeState(id, viewerId, ct);
     }
 
     private async Task<PostResponse> GetVisiblePost(Guid id, Guid viewerId, CancellationToken ct)
+    {
+        var post = await EnsureVisible(id, viewerId, ct);
+        return post.ToResponse(viewerId, await GetLikeStats(id, viewerId, ct));
+    }
+
+    /// <summary>Допис існує (інакше 404) і видимий поточному користувачу (інакше 403).</summary>
+    private async Task<Post> EnsureVisible(Guid id, Guid viewerId, CancellationToken ct)
     {
         var post = await _postRepository.GetDetails(id, ct)
             ?? throw new NotFoundException(PostNotFoundMessage);
@@ -158,7 +186,19 @@ public class PostService : IPostService
             throw new ForbiddenException(PrivateAccountMessage);
         }
 
-        return post.ToResponse(viewerId);
+        return post;
+    }
+
+    private async Task<PostLikeStats> GetLikeStats(Guid postId, Guid viewerId, CancellationToken ct)
+    {
+        var stats = await _postLikeRepository.GetStats([postId], viewerId, ct);
+        return stats.GetValueOrDefault(postId, PostLikeStats.None);
+    }
+
+    private async Task<PostLikeResponse> GetLikeState(Guid postId, Guid viewerId, CancellationToken ct)
+    {
+        var stats = await GetLikeStats(postId, viewerId, ct);
+        return new PostLikeResponse { PostId = postId, LikesCount = stats.LikesCount, IsLiked = stats.IsLiked };
     }
 
     /// <summary>Пост для зміни/видалення: існує і належить поточному користувачу.</summary>
@@ -179,10 +219,14 @@ public class PostService : IPostService
     private static bool CanView(User author, Guid viewerId) => !author.IsPrivate || author.Id == viewerId;
 
     /// <summary>Репозиторій повертає limit + 1 пост: якщо "зайвий" є — існує наступна сторінка.</summary>
-    private static CursorPage<PostResponse> ToPage(List<Post> posts, int limit, Guid viewerId)
+    private async Task<CursorPage<PostResponse>> ToPage(List<Post> posts, int limit, Guid viewerId, CancellationToken ct)
     {
         var hasMore = posts.Count > limit;
-        var items = posts.Take(limit).Select(p => p.ToResponse(viewerId)).ToList();
+        var pagePosts = posts.Take(limit).ToList();
+        var likes = await _postLikeRepository.GetStats(pagePosts.Select(p => p.Id).ToList(), viewerId, ct);
+        var items = pagePosts
+            .Select(p => p.ToResponse(viewerId, likes.GetValueOrDefault(p.Id, PostLikeStats.None)))
+            .ToList();
 
         return new CursorPage<PostResponse>
         {

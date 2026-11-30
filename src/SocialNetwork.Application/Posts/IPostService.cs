@@ -16,6 +16,12 @@ public interface IPostService
     /// <summary>Видаляє пост і його фото зі сховища. Лише автор, інакше 403.</summary>
     Task Delete(Guid id, CancellationToken ct = default);
 
+    /// <summary>Ставить вподобайку; повторний виклик нічого не змінює. Допис має бути видимим, інакше 404/403.</summary>
+    Task<PostLikeResponse> Like(Guid id, CancellationToken ct = default);
+
+    /// <summary>Знімає вподобайку; повторний виклик нічого не змінює. Допис має бути видимим, інакше 404/403.</summary>
+    Task<PostLikeResponse> Unlike(Guid id, CancellationToken ct = default);
+
     /// <summary>
     /// Стрічка: поки немає підписок — пости всіх публічних акаунтів і власні, новіші зверху.
     /// Після модуля Follow — пости тих, на кого підписаний, і власні.
