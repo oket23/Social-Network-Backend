@@ -52,12 +52,12 @@ Domain/Posts              Application/Posts              Infrastructure/Persiste
 Domain/Comments           Application/Comments           Infrastructure/Persistence/Configurations/Comments
 ```
 
-Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет, пошук за ніком, публічний профіль),
+Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет),
 **Posts** (пости з 1–10 фото, стрічка, перевірка власника при редагуванні й видаленні),
 **Comments** (коментарі під дописом, перевірка власника при видаленні; залежить від `IPostService` —
 перевіряє, що пост існує й видимий, перш ніж показати чи додати коментар).
 Заплановані за ТЗ: Stories, Reels, Social (likes, follows, saved), Direct (чат, SignalR),
-Notifications, Explore, Settings.
+Notifications, Explore/Search, Settings.
 
 **Правило меж:** модуль не використовує репозиторії іншого модуля напряму — лише його сервіс-інтерфейс
 (приклад: `UserProfileService` після зміни пароля викликає `IAuthService.RevokeAllSessions`, а не `IRefreshTokenRepository`).
