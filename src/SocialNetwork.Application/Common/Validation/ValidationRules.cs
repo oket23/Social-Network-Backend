@@ -10,10 +10,15 @@ public static class ValidationRules
 {
     public const int PasswordMinLength = 8;
 
+    /// <summary>Ніки, що збігаються з маршрутами /users/...: профіль такого користувача неможливо було б відкрити.</summary>
+    private static readonly string[] ReservedUsernames = ["me", "search"];
+
     public static IRuleBuilderOptions<T, string> ValidUsername<T>(this IRuleBuilder<T, string> rule) => rule
         .NotEmpty().WithMessage("Username обов'язковий.")
         .Length(3, 30).WithMessage("Username має містити від 3 до 30 символів.")
-        .Matches("^[a-zA-Z0-9_.]+$").WithMessage("Username може містити лише латинські літери, цифри, '_' та '.'.");
+        .Matches("^[a-zA-Z0-9_.]+$").WithMessage("Username може містити лише латинські літери, цифри, '_' та '.'.")
+        .Must(username => !ReservedUsernames.Contains(username, StringComparer.OrdinalIgnoreCase))
+        .WithMessage("Цей username зарезервований. Оберіть інший.");
 
     public static IRuleBuilderOptions<T, string> StrongPassword<T>(this IRuleBuilder<T, string> rule) => rule
         .NotEmpty().WithMessage("Пароль обов'язковий.")

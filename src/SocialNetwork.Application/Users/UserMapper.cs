@@ -20,4 +20,24 @@ public static class UserMapper
         IsPrivate = user.IsPrivate,
         CreatedAt = user.CreatedAt,
     };
+
+    public static PublicProfileResponse ToPublicProfileResponse(this User user, Guid viewerId) => new()
+    {
+        Id = user.Id,
+        Username = user.UserName!,
+        DisplayName = user.DisplayName,
+        Bio = user.Bio,
+        WebsiteUrl = user.WebsiteUrl,
+        AvatarUrl = user.AvatarUrl,
+        IsPrivate = user.IsPrivate,
+        IsMe = user.Id == viewerId,
+    };
+
+    public static UserSearchResponse ToSearchResponse(this User user) => new()
+    {
+        Id = user.Id,
+        Username = user.UserName!,
+        DisplayName = user.DisplayName,
+        AvatarUrl = user.AvatarUrl,
+    };
 }
