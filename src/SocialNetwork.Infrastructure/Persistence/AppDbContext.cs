@@ -26,6 +26,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>, I
 
     public DbSet<PostMedia> PostMedia => Set<PostMedia>();
 
+    public DbSet<PostLike> PostLikes => Set<PostLike>();
+
     public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

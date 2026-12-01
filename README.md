@@ -104,9 +104,11 @@ dotnet run --project src/SocialNetwork.Api
 | GET | `/users/search?query&limit` | Bearer | пошук за початком ніка → `[{ id, username, displayName, avatarUrl }]` (`limit` до 50) |
 | GET | `/users/{username}` | Bearer | публічний профіль (без email і телефону), `isPrivate`, `isMe` |
 | POST | `/posts` | Bearer | новий пост (multipart: `caption` + 1–10 полів `files`; фото JPEG/PNG/WEBP ≤ 5 МБ, відео MP4/MOV/WEBM ≤ 50 МБ, разом ≤ 150 МБ); у відповіді `media[].type` = `"image"` / `"video"` |
-| GET | `/posts/{id}` | Bearer | один пост |
+| GET | `/posts/{id}` | Bearer | один пост (у кожному пості також `likesCount` та `isLiked`) |
 | PUT | `/posts/{id}` | Bearer | змінити підпис `{ caption }` — лише автор (інакше `403`) |
 | DELETE | `/posts/{id}` | Bearer | видалити пост — лише автор (інакше `403`) |
+| POST | `/posts/{id}/like` | Bearer | поставити вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
+| DELETE | `/posts/{id}/like` | Bearer | зняти вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | GET | `/feed?cursor&limit` | Bearer | стрічка, новіші зверху; `data: { items, nextCursor }` |
 | GET | `/users/{username}/posts?cursor&limit` | Bearer | пости користувача (сітка профілю); приватний акаунт → `403` |
 | GET | `/health` | — | стан API і БД |

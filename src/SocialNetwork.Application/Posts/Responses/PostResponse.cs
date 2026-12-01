@@ -19,6 +19,11 @@ public class PostResponse
 
     /// <summary>Пост поточного користувача — фронт показує кнопки «редагувати» / «видалити».</summary>
     public bool IsMine { get; set; }
+
+    public int LikesCount { get; set; }
+
+    /// <summary>Чи вподобав допис поточний користувач (стан сердечка).</summary>
+    public bool IsLiked { get; set; }
 }
 
 public class PostMediaResponse
