@@ -24,4 +24,23 @@ public class UserRepository : RepositoryBase<User>, IUserRepository
 
     public Task<User?> FindByPhoneNumber(string phoneNumber, CancellationToken ct = default) =>
         Query.FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber, ct);
+
+    public Task<User?> FindByUsername(string username, CancellationToken ct = default)
+    {
+        var normalized = _normalizer.NormalizeName(username);
+        return Query.FirstOrDefaultAsync(u => u.NormalizedUserName == normalized, ct);
+    }
+
+    public Task<List<User>> SearchByUsername(string prefix, int take, CancellationToken ct = default)
+    {
+        var normalized = _normalizer.NormalizeName(prefix);
+
+        // StartsWith EF перетворює на LIKE 'prefix%' і сам екранує '_' та '%' (у LIKE вони означають "будь-що").
+        return Query
+            .Where(u => u.NormalizedUserName!.StartsWith(normalized))
+            .OrderByDescending(u => u.NormalizedUserName == normalized)
+            .ThenBy(u => u.NormalizedUserName)
+            .Take(take)
+            .ToListAsync(ct);
+    }
 }

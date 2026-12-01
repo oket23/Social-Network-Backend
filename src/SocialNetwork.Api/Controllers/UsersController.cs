@@ -8,8 +8,8 @@ using SocialNetwork.Application.Users.Responses;
 namespace SocialNetwork.Api.Controllers;
 
 /// <summary>
-/// Особистий кабінет. Контролер "тонкий": лише приймає HTTP-запит і викликає сервіс,
-/// уся логіка — в UserProfileService.
+/// Особистий кабінет і профілі інших користувачів. Контролер "тонкий": лише приймає HTTP-запит і викликає сервіс,
+/// уся логіка — в UserProfileService і PublicProfileService.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -18,10 +18,12 @@ namespace SocialNetwork.Api.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly IUserProfileService _userProfileService;
+    private readonly IPublicProfileService _publicProfileService;
 
-    public UsersController(IUserProfileService userProfileService)
+    public UsersController(IUserProfileService userProfileService, IPublicProfileService publicProfileService)
     {
         _userProfileService = userProfileService;
+        _publicProfileService = publicProfileService;
     }
 
     [HttpGet("me")]
@@ -64,5 +66,25 @@ public class UsersController : ControllerBase
         await using var stream = file.OpenReadStream();
         var profile = await _userProfileService.UploadAvatar(stream, file.ContentType, file.Length, ct);
         return Ok(new ApiSuccessResponse<UserProfileResponse>(profile, "Аватар оновлено."));
+    }
+
+    /// <summary>Пошук за початком ніка, без урахування регістру (до 50 результатів).</summary>
+    [HttpGet("search")]
+    [ProducesResponseType<ApiSuccessResponse<IReadOnlyList<UserSearchResponse>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Search([FromQuery] SearchUsersRequest request, CancellationToken ct)
+    {
+        var users = await _publicProfileService.Search(request, ct);
+        return Ok(new ApiSuccessResponse<IReadOnlyList<UserSearchResponse>>(users));
+    }
+
+    /// <summary>Публічний профіль (без email і телефону). Дописи — GET /users/{username}/posts.</summary>
+    [HttpGet("{username}")]
+    [ProducesResponseType<ApiSuccessResponse<PublicProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetByUsername(string username, CancellationToken ct)
+    {
+        var profile = await _publicProfileService.GetByUsername(username, ct);
+        return Ok(new ApiSuccessResponse<PublicProfileResponse>(profile));
     }
 }

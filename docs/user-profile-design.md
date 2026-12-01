@@ -46,3 +46,12 @@
 Помилки: `400` (валідація, `errors` по полях), `401` (немає/прострочений токен), `409` (username зайнятий).
 
 Форми DTO — у `src/SocialNetwork.Application/Users/Requests` і `Responses`.
+
+## Публічний профіль і пошук
+
+- `GET /users/search?query=ole&limit=20` → `data: [{ id, username, displayName, avatarUrl }]`. Пошук за початком ніка
+  без урахування регістру; спершу точний збіг, далі за алфавітом. Порожній запит → `400`, нічого не знайдено → `[]`.
+- `GET /users/{username}` → `data: { id, username, displayName, bio, websiteUrl, avatarUrl, isPrivate, isMe }`.
+  Email і телефон не повертаються. Неіснуючий або видалений користувач → `404`.
+- Приватний акаунт видно в пошуку, його шапка профілю відкривається, а дописи (`GET /users/{username}/posts`) → `403`.
+- Ніки `me` і `search` зарезервовані (збігаються з маршрутами `/users/me`, `/users/search`).

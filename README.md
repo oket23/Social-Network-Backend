@@ -101,6 +101,8 @@ dotnet run --project src/SocialNetwork.Api
 | PUT | `/users/me` | Bearer | редагування профілю |
 | PUT | `/users/me/password` | Bearer | зміна пароля |
 | POST | `/users/me/avatar` | Bearer | аватар (multipart, поле `file`, JPEG/PNG/WEBP ≤ 5 МБ) |
+| GET | `/users/search?query&limit` | Bearer | пошук за початком ніка → `[{ id, username, displayName, avatarUrl }]` (`limit` до 50) |
+| GET | `/users/{username}` | Bearer | публічний профіль (без email і телефону), `isPrivate`, `isMe` |
 | POST | `/posts` | Bearer | новий пост (multipart: `caption` + 1–10 полів `files`; фото JPEG/PNG/WEBP ≤ 5 МБ, відео MP4/MOV/WEBM ≤ 50 МБ, разом ≤ 150 МБ); у відповіді `media[].type` = `"image"` / `"video"` |
 | GET | `/posts/{id}` | Bearer | один пост |
 | PUT | `/posts/{id}` | Bearer | змінити підпис `{ caption }` — лише автор (інакше `403`) |
