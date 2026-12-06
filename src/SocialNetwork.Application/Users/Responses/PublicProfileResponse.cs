@@ -18,9 +18,18 @@ public class PublicProfileResponse
 
     public string? AvatarUrl { get; set; }
 
-    /// <summary>Приватний акаунт: шапку профілю видно всім, а дописи — лише власнику.</summary>
+    /// <summary>Приватний акаунт: шапку профілю видно всім, а дописи й списки — лише власнику та підписникам.</summary>
     public bool IsPrivate { get; set; }
 
     /// <summary>Це профіль поточного користувача.</summary>
     public bool IsMe { get; set; }
+
+    public int PostsCount { get; set; }
+
+    public int FollowersCount { get; set; }
+
+    public int FollowingCount { get; set; }
+
+    /// <summary>Чи підписаний на нього поточний користувач: "none" / "requested" / "following" (для себе — "none").</summary>
+    public FollowState FollowStatus { get; set; }
 }

@@ -102,7 +102,14 @@ dotnet run --project src/SocialNetwork.Api
 | PUT | `/users/me/password` | Bearer | зміна пароля |
 | POST | `/users/me/avatar` | Bearer | аватар (multipart, поле `file`, JPEG/PNG/WEBP ≤ 5 МБ) |
 | GET | `/users/search?query&limit` | Bearer | пошук за початком ніка → `[{ id, username, displayName, avatarUrl }]` (`limit` до 50) |
-| GET | `/users/{username}` | Bearer | публічний профіль (без email і телефону), `isPrivate`, `isMe` |
+| GET | `/users/{username}` | Bearer | публічний профіль (без email і телефону): `isPrivate`, `isMe`, `postsCount`, `followersCount`, `followingCount`, `followStatus` |
+| POST | `/users/{username}/follow` | Bearer | підписатися → `{ status, followersCount }`; `status`: `"following"` (публічний) або `"requested"` (приватний) |
+| DELETE | `/users/{username}/follow` | Bearer | відписатися або скасувати запит → `{ status: "none", followersCount }` |
+| GET | `/users/{username}/followers?cursor&limit` | Bearer | підписники → `{ items: [{ id, username, displayName, avatarUrl }], nextCursor }`; приватний акаунт — лише власнику й підписникам |
+| GET | `/users/{username}/following?cursor&limit` | Bearer | підписки, той самий формат |
+| GET | `/users/me/follow-requests?cursor&limit` | Bearer | вхідні запити на підписку (приватний акаунт) |
+| POST | `/users/me/follow-requests/{username}/accept` | Bearer | прийняти запит |
+| DELETE | `/users/me/follow-requests/{username}` | Bearer | відхилити запит |
 | POST | `/posts` | Bearer | новий пост (multipart: `caption` + 1–10 полів `files`; фото JPEG/PNG/WEBP ≤ 5 МБ, відео MP4/MOV/WEBM ≤ 50 МБ, разом ≤ 150 МБ); у відповіді `media[].type` = `"image"` / `"video"` |
 | GET | `/posts/{id}` | Bearer | один пост (у кожному пості також `likesCount` та `isLiked`) |
 | PUT | `/posts/{id}` | Bearer | змінити підпис `{ caption }` — лише автор (інакше `403`) |
@@ -110,7 +117,7 @@ dotnet run --project src/SocialNetwork.Api
 | POST | `/posts/{id}/like` | Bearer | поставити вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | DELETE | `/posts/{id}/like` | Bearer | зняти вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | GET | `/feed?cursor&limit` | Bearer | стрічка, новіші зверху; `data: { items, nextCursor }` |
-| GET | `/users/{username}/posts?cursor&limit` | Bearer | пости користувача (сітка профілю); приватний акаунт → `403` |
+| GET | `/users/{username}/posts?cursor&limit` | Bearer | пости користувача (сітка профілю); приватний акаунт — лише власнику й підписникам, іншим `403` |
 | GET | `/health` | — | стан API і БД |
 | GET | `/health/live` | — | лише «API живий», без БД (для пінгу UptimeRobot) |
 | GET | `/` | — | перенаправляє на `/scalar` (де документація увімкнена) |

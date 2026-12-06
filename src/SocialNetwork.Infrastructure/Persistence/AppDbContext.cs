@@ -22,6 +22,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>, I
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Follow> Follows => Set<Follow>();
+
     public DbSet<Post> Posts => Set<Post>();
 
     public DbSet<PostMedia> PostMedia => Set<PostMedia>();

@@ -210,10 +210,10 @@ public class PublicProfileTests
         return (_factory.CreateClient().Authorize(auth.AccessToken), auth);
     }
 
-    private static async Task<List<UserSearchResponse>> Search(HttpClient client, string query, int limit = 20)
+    private static async Task<List<UserSummaryResponse>> Search(HttpClient client, string query, int limit = 20)
     {
         var response = await client.GetAsync($"/users/search?query={Uri.EscapeDataString(query)}&limit={limit}");
         response.EnsureSuccessStatusCode();
-        return (await response.ReadEnvelope<List<UserSearchResponse>>()).Data!;
+        return (await response.ReadEnvelope<List<UserSummaryResponse>>()).Data!;
     }
 }

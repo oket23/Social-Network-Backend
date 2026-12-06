@@ -52,12 +52,12 @@ Domain/Posts              Application/Posts              Infrastructure/Persiste
 Domain/Comments           Application/Comments           Infrastructure/Persistence/Configurations/Comments
 ```
 
-Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет),
+Поточні модулі: **Auth** (реєстрація, вхід, токени, email), **Users** (кабінет, пошук за ніком, публічний профіль, підписки),
 **Posts** (пости з 1–10 фото/відео, стрічка, вподобайки, перевірка власника при редагуванні й видаленні),
 **Comments** (коментарі під дописом, перевірка власника при видаленні; залежить від `IPostService` —
 перевіряє, що пост існує й видимий, перш ніж показати чи додати коментар).
-Заплановані за ТЗ: Stories, Reels, Social (follows, saved), Direct (чат, SignalR),
-Notifications, Explore/Search, Settings.
+Заплановані за ТЗ: Stories, Reels, Social (saved), Direct (чат, SignalR),
+Notifications, Explore, Settings.
 
 **Правило меж:** модуль не використовує репозиторії іншого модуля напряму — лише його сервіс-інтерфейс
 (приклад: `UserProfileService` після зміни пароля викликає `IAuthService.RevokeAllSessions`, а не `IRefreshTokenRepository`).
@@ -149,6 +149,8 @@ erDiagram
     posts ||--|{ post_media : "1-10 фото/відео"
     posts ||--o{ post_likes : "вподобайки"
     users ||--o{ post_likes : "ставить"
+    users ||--o{ follows : "підписник"
+    users ||--o{ follows : "на кого"
     posts ||--o{ comments : "коментарі"
     users ||--o{ comments : "автор"
     users ||--o{ user_roles : ""
@@ -193,6 +195,12 @@ erDiagram
         int position "порядок у каруселі"
         timestamptz created_at
     }
+    follows {
+        uuid follower_id PK "FK, ключ (follower_id, followee_id)"
+        uuid followee_id PK "FK, індекс (followee_id, status)"
+        int status "0 = Pending (запит), 1 = Accepted"
+        timestamptz created_at
+    }
     post_likes {
         uuid post_id PK "FK, ключ (post_id, user_id)"
         uuid user_id PK "FK"
@@ -222,11 +230,20 @@ erDiagram
   В API тип приходить рядком: `media[].type` = `"image"` або `"video"`.
 - Видалення поста — soft delete (рядок лишається з `deleted_at`), а файли фото видаляються зі сховища,
   щоб вони не відкривались за прямим посиланням.
-- Стрічка (`GET /feed`): поки немає підписок — пости всіх публічних акаунтів і власні, новіші зверху.
-  Після модуля Follow — пости підписок і власні. Приватний акаунт бачить лише власник (згодом — і підписники).
+- Стрічка (`GET /feed`): пости всіх публічних акаунтів, власні та приватних акаунтів, на які користувач підписаний; новіші зверху.
+  Приватний акаунт бачать лише власник і прийняті підписники (дописи, коментарі, вподобайки, списки підписок).
 - Пагінація курсором: `?cursor=<nextCursor>&limit=20` (`limit` до 50). Курсор — опаковий токен
   `(created_at, id)` останнього поста (не лише `created_at` — інакше пости з однаковим часом створення
   губились на межі сторінок), тож нові пости зверху не зсувають сторінки й не дають дублів.
+
+**Підписки** (модуль Users, таблиця `follows`):
+- На публічний акаунт підписка одразу `Accepted`, на приватний — `Pending` (запит), доки власник не прийме.
+  Акаунт став публічним — усі запити приймаються автоматично. Уже прийнята підписка назад у запит не перетворюється.
+- Ключ `(follower_id, followee_id)` і `INSERT ... ON CONFLICT DO NOTHING`, як у вподобайок: повторні й одночасні запити безпечні.
+  На себе підписатися не можна — 400 у сервісі і `CHECK` у БД.
+- Правило видимості приватного акаунта — одне на всі модулі: `IFollowService.CanSeeContent`. Стрічка застосовує те саме
+  правило одним SQL-запитом (`PostRepository` читає `follows` через JOIN — це лише читання, не зміна чужих даних).
+- Лічильники видно всім, навіть у приватного акаунта; самі списки — лише власнику й підписникам.
 
 **Вподобайки:**
 - `POST` / `DELETE /posts/{id}/like` ідемпотентні: повторний запит дає 200 з тим самим лічильником.
@@ -254,7 +271,7 @@ erDiagram
 Також таблиці Identity (`user_claims`, `user_logins`, `user_tokens`, `role_claims`) і `data_protection_keys`.
 Назви таблиць і колонок — у `snake_case` (стандарт PostgreSQL), налаштовано через `UseSnakeCaseNamingConvention()`.
 
-Заплановані зв'язки: `follows (follower_id, following_id)` — self-referencing many-to-many;
+Заплановані зв'язки:
 `stories`, `saved_posts`,
 `chats`, `messages`, `notifications`, `chat_themes`.
 

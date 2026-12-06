@@ -51,7 +51,9 @@
 
 - `GET /users/search?query=ole&limit=20` → `data: [{ id, username, displayName, avatarUrl }]`. Пошук за початком ніка
   без урахування регістру; спершу точний збіг, далі за алфавітом. Порожній запит → `400`, нічого не знайдено → `[]`.
-- `GET /users/{username}` → `data: { id, username, displayName, bio, websiteUrl, avatarUrl, isPrivate, isMe }`.
+- `GET /users/{username}` → `data: { id, username, displayName, bio, websiteUrl, avatarUrl, isPrivate, isMe,
+  postsCount, followersCount, followingCount, followStatus }` (`followStatus`: `"none"` / `"requested"` / `"following"`).
   Email і телефон не повертаються. Неіснуючий або видалений користувач → `404`.
-- Приватний акаунт видно в пошуку, його шапка профілю відкривається, а дописи (`GET /users/{username}/posts`) → `403`.
+- Приватний акаунт видно в пошуку, його шапка профілю й лічильники відкриваються, а дописи й списки підписок —
+  лише власнику та прийнятим підписникам (іншим `403`).
 - Ніки `me` і `search` зарезервовані (збігаються з маршрутами `/users/me`, `/users/search`).

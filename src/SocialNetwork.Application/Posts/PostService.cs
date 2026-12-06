@@ -6,6 +6,7 @@ using SocialNetwork.Application.Common.Responses;
 using SocialNetwork.Application.Posts.Requests;
 using SocialNetwork.Application.Posts.Responses;
 using SocialNetwork.Application.Storage;
+using SocialNetwork.Application.Users;
 using SocialNetwork.Domain.Posts;
 using SocialNetwork.Domain.Users;
 
@@ -27,6 +28,7 @@ public class PostService : IPostService
     private readonly IFileStorage _fileStorage;
     private readonly IFileCleanupService _fileCleanup;
     private readonly UserManager<User> _userManager;
+    private readonly IFollowService _followService;
     private readonly IValidator<CreatePostRequest> _createValidator;
 
     public PostService(
@@ -37,6 +39,7 @@ public class PostService : IPostService
         IFileStorage fileStorage,
         IFileCleanupService fileCleanup,
         UserManager<User> userManager,
+        IFollowService followService,
         IValidator<CreatePostRequest> createValidator)
     {
         _postRepository = postRepository;
@@ -46,6 +49,7 @@ public class PostService : IPostService
         _fileStorage = fileStorage;
         _fileCleanup = fileCleanup;
         _userManager = userManager;
+        _followService = followService;
         _createValidator = createValidator;
     }
 
@@ -141,7 +145,7 @@ public class PostService : IPostService
         var author = await _userManager.FindByNameAsync(username)
             ?? throw new NotFoundException("Користувача не знайдено.");
 
-        if (!CanView(author, viewerId))
+        if (!await _followService.CanSeeContent(author, viewerId, ct))
         {
             throw new ForbiddenException(PrivateAccountMessage);
         }
@@ -181,7 +185,7 @@ public class PostService : IPostService
         var post = await _postRepository.GetDetails(id, ct)
             ?? throw new NotFoundException(PostNotFoundMessage);
 
-        if (!CanView(post.Author, viewerId))
+        if (!await _followService.CanSeeContent(post.Author, viewerId, ct))
         {
             throw new ForbiddenException(PrivateAccountMessage);
         }
@@ -215,8 +219,8 @@ public class PostService : IPostService
         return post;
     }
 
-    // Поки немає підписок: приватний акаунт бачить лише власник. З модулем Follow — ще й підписники.
-    private static bool CanView(User author, Guid viewerId) => !author.IsPrivate || author.Id == viewerId;
+    public Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default) =>
+        _postRepository.CountByAuthor(authorId, ct);
 
     /// <summary>Репозиторій повертає limit + 1 пост: якщо "зайвий" є — існує наступна сторінка.</summary>
     private async Task<CursorPage<PostResponse>> ToPage(List<Post> posts, int limit, Guid viewerId, CancellationToken ct)

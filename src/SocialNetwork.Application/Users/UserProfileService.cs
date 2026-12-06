@@ -22,6 +22,7 @@ public class UserProfileService : IUserProfileService
     private readonly IFileStorage _fileStorage;
     private readonly IFileCleanupService _fileCleanup;
     private readonly IAuthService _authService;
+    private readonly IFollowRepository _followRepository;
 
     public UserProfileService(
         IUserRepository userRepository,
@@ -30,7 +31,8 @@ public class UserProfileService : IUserProfileService
         UserManager<User> userManager,
         IFileStorage fileStorage,
         IFileCleanupService fileCleanup,
-        IAuthService authService)
+        IAuthService authService,
+        IFollowRepository followRepository)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -39,6 +41,7 @@ public class UserProfileService : IUserProfileService
         _fileStorage = fileStorage;
         _fileCleanup = fileCleanup;
         _authService = authService;
+        _followRepository = followRepository;
     }
 
     public async Task<UserProfileResponse> GetMe(CancellationToken ct = default)
@@ -66,9 +69,16 @@ public class UserProfileService : IUserProfileService
         user.DisplayName = request.DisplayName;
         user.Bio = request.Bio;
         user.WebsiteUrl = string.IsNullOrWhiteSpace(request.WebsiteUrl) ? null : request.WebsiteUrl;
+        var becamePublic = user.IsPrivate && !request.IsPrivate;
         user.IsPrivate = request.IsPrivate;
 
         await _unitOfWork.SaveChangesAsync(ct);
+
+        // Акаунт став публічним — запити на підписку більше не потрібні, приймаємо їх усі (як в Instagram).
+        if (becamePublic)
+        {
+            await _followRepository.AcceptAllRequests(user.Id, ct);
+        }
 
         return user.ToProfileResponse();
     }

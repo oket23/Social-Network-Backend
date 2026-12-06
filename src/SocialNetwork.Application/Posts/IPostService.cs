@@ -23,11 +23,14 @@ public interface IPostService
     Task<PostLikeResponse> Unlike(Guid id, CancellationToken ct = default);
 
     /// <summary>
-    /// Стрічка: поки немає підписок — пости всіх публічних акаунтів і власні, новіші зверху.
-    /// Після модуля Follow — пости тих, на кого підписаний, і власні.
+    /// Стрічка, новіші зверху: пости всіх публічних акаунтів, власні та приватних акаунтів,
+    /// на які поточний користувач підписаний.
     /// </summary>
     Task<CursorPage<PostResponse>> GetFeed(GetPostsRequest request, CancellationToken ct = default);
 
-    /// <summary>Пости користувача (сітка в профілі). Приватний акаунт бачить лише власник.</summary>
+    /// <summary>Пости користувача (сітка в профілі). Приватний акаунт — лише власнику та підписникам.</summary>
     Task<CursorPage<PostResponse>> GetUserPosts(string username, GetPostsRequest request, CancellationToken ct = default);
+
+    /// <summary>Кількість дописів користувача (для шапки профілю).</summary>
+    Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default);
 }
