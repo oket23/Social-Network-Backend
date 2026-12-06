@@ -1,7 +1,7 @@
 namespace SocialNetwork.Application.Users.Responses;
 
-/// <summary>Рядок у списку результатів пошуку.</summary>
-public class UserSearchResponse
+/// <summary>Користувач у списку: результати пошуку, підписники, підписки, запити на підписку.</summary>
+public class UserSummaryResponse
 {
     public Guid Id { get; set; }
 

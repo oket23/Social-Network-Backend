@@ -17,4 +17,6 @@ public interface IPostRepository : IRepository<Post>
 
     Task<List<Post>> GetByAuthor(
         Guid authorId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default);
+
+    Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default);
 }

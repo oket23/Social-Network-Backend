@@ -70,12 +70,12 @@ public class UsersController : ControllerBase
 
     /// <summary>Пошук за початком ніка, без урахування регістру (до 50 результатів).</summary>
     [HttpGet("search")]
-    [ProducesResponseType<ApiSuccessResponse<IReadOnlyList<UserSearchResponse>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiSuccessResponse<IReadOnlyList<UserSummaryResponse>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Search([FromQuery] SearchUsersRequest request, CancellationToken ct)
     {
         var users = await _publicProfileService.Search(request, ct);
-        return Ok(new ApiSuccessResponse<IReadOnlyList<UserSearchResponse>>(users));
+        return Ok(new ApiSuccessResponse<IReadOnlyList<UserSummaryResponse>>(users));
     }
 
     /// <summary>Публічний профіль (без email і телефону). Дописи — GET /users/{username}/posts.</summary>

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialNetwork.Application.Posts;
 using SocialNetwork.Domain.Posts;
+using SocialNetwork.Domain.Users;
 using SocialNetwork.Infrastructure.Persistence.Repositories.Base;
 
 namespace SocialNetwork.Infrastructure.Persistence.Repositories;
@@ -19,11 +20,25 @@ public class PostRepository : RepositoryBase<Post>, IPostRepository
 
     public Task<List<Post>> GetFeed(
         Guid viewerId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default) =>
-        Page(Query.Where(p => !p.Author.IsPrivate || p.AuthorId == viewerId), before, take, ct);
+        Page(VisibleTo(viewerId), before, take, ct);
 
     public Task<List<Post>> GetByAuthor(
         Guid authorId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default) =>
         Page(Query.Where(p => p.AuthorId == authorId), before, take, ct);
+
+    public Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default) =>
+        Query.CountAsync(p => p.AuthorId == authorId, ct);
+
+    /// <summary>
+    /// Дописи, які бачить viewer: публічних акаунтів, власні та приватних, на які він підписаний (Accepted).
+    /// Те саме правило, що й IFollowService.CanSeeContent, але одним SQL-запитом для всієї стрічки:
+    /// таблицю follows читаємо тут напряму — це лише JOIN для читання, перевагу моноліту.
+    /// </summary>
+    private IQueryable<Post> VisibleTo(Guid viewerId) =>
+        Query.Where(p => !p.Author.IsPrivate
+            || p.AuthorId == viewerId
+            || _context.Set<Follow>().Any(f =>
+                f.FollowerId == viewerId && f.FolloweeId == p.AuthorId && f.Status == FollowStatus.Accepted));
 
     private static Task<List<Post>> Page(
         IQueryable<Post> posts, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct)

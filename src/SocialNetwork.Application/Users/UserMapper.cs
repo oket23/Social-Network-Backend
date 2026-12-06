@@ -33,7 +33,7 @@ public static class UserMapper
         IsMe = user.Id == viewerId,
     };
 
-    public static UserSearchResponse ToSearchResponse(this User user) => new()
+    public static UserSummaryResponse ToSummaryResponse(this User user) => new()
     {
         Id = user.Id,
         Username = user.UserName!,

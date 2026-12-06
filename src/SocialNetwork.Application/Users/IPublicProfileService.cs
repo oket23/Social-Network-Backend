@@ -7,7 +7,7 @@ namespace SocialNetwork.Application.Users;
 public interface IPublicProfileService
 {
     /// <summary>Користувачі, чий нік починається з запиту. Спершу точний збіг, далі за алфавітом.</summary>
-    Task<IReadOnlyList<UserSearchResponse>> Search(SearchUsersRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<UserSummaryResponse>> Search(SearchUsersRequest request, CancellationToken ct = default);
 
     Task<PublicProfileResponse> GetByUsername(string username, CancellationToken ct = default);
 }
