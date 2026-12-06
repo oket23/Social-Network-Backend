@@ -11,8 +11,15 @@ public interface IPostRepository : IRepository<Post>
     /// <summary>Для показу (без трекінгу): з автором і фото.</summary>
     Task<Post?> GetDetails(Guid id, CancellationToken ct = default);
 
-    /// <summary>Стрічка: пости публічних акаунтів і власні, новіші за <paramref name="before"/> не беруться.</summary>
+    /// <summary>
+    /// Стрічка: пости публічних акаунтів, власні та приватних акаунтів, на які viewer підписаний.
+    /// Новіші за <paramref name="before"/> не беруться.
+    /// </summary>
     Task<List<Post>> GetFeed(
+        Guid viewerId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default);
+
+    /// <summary>Як GetFeed, але лише пости, де є хоча б одне відео.</summary>
+    Task<List<Post>> GetReels(
         Guid viewerId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default);
 
     Task<List<Post>> GetByAuthor(

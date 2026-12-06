@@ -28,6 +28,9 @@ public interface IPostService
     /// </summary>
     Task<CursorPage<PostResponse>> GetFeed(GetPostsRequest request, CancellationToken ct = default);
 
+    /// <summary>Reels: як стрічка (ті самі правила видимості), але лише дописи, де є хоча б одне відео.</summary>
+    Task<CursorPage<PostResponse>> GetReels(GetPostsRequest request, CancellationToken ct = default);
+
     /// <summary>Пости користувача (сітка в профілі). Приватний акаунт — лише власнику та підписникам.</summary>
     Task<CursorPage<PostResponse>> GetUserPosts(string username, GetPostsRequest request, CancellationToken ct = default);
 

@@ -117,6 +117,7 @@ dotnet run --project src/SocialNetwork.Api
 | POST | `/posts/{id}/like` | Bearer | поставити вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | DELETE | `/posts/{id}/like` | Bearer | зняти вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | GET | `/feed?cursor&limit` | Bearer | стрічка, новіші зверху; `data: { items, nextCursor }` |
+| GET | `/reels?cursor&limit` | Bearer | Reels: дописи, де є хоча б одне відео; формат і правила видимості — як у `/feed` |
 | GET | `/users/{username}/posts?cursor&limit` | Bearer | пости користувача (сітка профілю); приватний акаунт — лише власнику й підписникам, іншим `403` |
 | GET | `/health` | — | стан API і БД |
 | GET | `/health/live` | — | лише «API живий», без БД (для пінгу UptimeRobot) |

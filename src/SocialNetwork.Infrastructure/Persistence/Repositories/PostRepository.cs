@@ -22,6 +22,10 @@ public class PostRepository : RepositoryBase<Post>, IPostRepository
         Guid viewerId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default) =>
         Page(VisibleTo(viewerId), before, take, ct);
 
+    public Task<List<Post>> GetReels(
+        Guid viewerId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default) =>
+        Page(VisibleTo(viewerId).Where(p => p.Media.Any(m => m.Type == MediaType.Video)), before, take, ct);
+
     public Task<List<Post>> GetByAuthor(
         Guid authorId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default) =>
         Page(Query.Where(p => p.AuthorId == authorId), before, take, ct);
