@@ -138,6 +138,13 @@ public class PostService : IPostService
         return await ToPage(posts, request.Limit, viewerId, ct);
     }
 
+    public async Task<CursorPage<PostResponse>> GetReels(GetPostsRequest request, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        var posts = await _postRepository.GetReels(viewerId, PostCursor.Decode(request.Cursor), request.Limit + 1, ct);
+        return await ToPage(posts, request.Limit, viewerId, ct);
+    }
+
     public async Task<CursorPage<PostResponse>> GetUserPosts(
         string username, GetPostsRequest request, CancellationToken ct = default)
     {

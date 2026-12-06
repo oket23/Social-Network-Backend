@@ -108,6 +108,19 @@ public class PostsController : ControllerBase
         return Ok(new ApiSuccessResponse<CursorPage<PostResponse>>(page));
     }
 
+    /// <summary>
+    /// Reels: дописи, де є хоча б одне відео (media[].type = "video"), новіші зверху.
+    /// Ті самі правила видимості, що й у стрічки. Наступна сторінка — ?cursor={nextCursor}.
+    /// </summary>
+    [HttpGet("/reels")]
+    [ProducesResponseType<ApiSuccessResponse<CursorPage<PostResponse>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetReels([FromQuery] GetPostsRequest request, CancellationToken ct)
+    {
+        var page = await _postService.GetReels(request, ct);
+        return Ok(new ApiSuccessResponse<CursorPage<PostResponse>>(page));
+    }
+
     /// <summary>Пости користувача (сітка в профілі). Наступна сторінка — ?cursor={nextCursor}.</summary>
     [HttpGet("/users/{username}/posts")]
     [ProducesResponseType<ApiSuccessResponse<CursorPage<PostResponse>>>(StatusCodes.Status200OK)]
