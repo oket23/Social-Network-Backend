@@ -23,6 +23,7 @@ public class PostService : IPostService
 
     private readonly IPostRepository _postRepository;
     private readonly IPostLikeRepository _postLikeRepository;
+    private readonly IPostSaveRepository _postSaveRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
     private readonly IFileStorage _fileStorage;
@@ -34,6 +35,7 @@ public class PostService : IPostService
     public PostService(
         IPostRepository postRepository,
         IPostLikeRepository postLikeRepository,
+        IPostSaveRepository postSaveRepository,
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
         IFileStorage fileStorage,
@@ -44,6 +46,7 @@ public class PostService : IPostService
     {
         _postRepository = postRepository;
         _postLikeRepository = postLikeRepository;
+        _postSaveRepository = postSaveRepository;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _fileStorage = fileStorage;
@@ -180,10 +183,37 @@ public class PostService : IPostService
         return await GetLikeState(id, viewerId, ct);
     }
 
+    public async Task<PostSaveResponse> Save(Guid id, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        await EnsureVisible(id, viewerId, ct);
+
+        await _postSaveRepository.Add(id, viewerId, ct);
+        return new PostSaveResponse { PostId = id, IsSaved = true };
+    }
+
+    public async Task<PostSaveResponse> Unsave(Guid id, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        await EnsureVisible(id, viewerId, ct);
+
+        await _postSaveRepository.Remove(id, viewerId, ct);
+        return new PostSaveResponse { PostId = id, IsSaved = false };
+    }
+
+    public async Task<CursorPage<PostResponse>> GetSavedPosts(GetPostsRequest request, CancellationToken ct = default)
+    {
+        var viewerId = _currentUser.GetCurrentUserId();
+        var before = PostCursor.Decode(request.Cursor);
+        var posts = await _postSaveRepository.GetSavedPosts(viewerId, before, request.Limit + 1, ct);
+        return await ToPage(posts, request.Limit, viewerId, ct);
+    }
+
     private async Task<PostResponse> GetVisiblePost(Guid id, Guid viewerId, CancellationToken ct)
     {
         var post = await EnsureVisible(id, viewerId, ct);
-        return post.ToResponse(viewerId, await GetLikeStats(id, viewerId, ct));
+        var isSaved = await _postSaveRepository.GetSavedIds([id], viewerId, ct);
+        return post.ToResponse(viewerId, await GetLikeStats(id, viewerId, ct), isSaved.Contains(id));
     }
 
     /// <summary>Допис існує (інакше 404) і видимий поточному користувачу (інакше 403).</summary>
@@ -234,9 +264,11 @@ public class PostService : IPostService
     {
         var hasMore = posts.Count > limit;
         var pagePosts = posts.Take(limit).ToList();
-        var likes = await _postLikeRepository.GetStats(pagePosts.Select(p => p.Id).ToList(), viewerId, ct);
+        var postIds = pagePosts.Select(p => p.Id).ToList();
+        var likes = await _postLikeRepository.GetStats(postIds, viewerId, ct);
+        var savedIds = await _postSaveRepository.GetSavedIds(postIds, viewerId, ct);
         var items = pagePosts
-            .Select(p => p.ToResponse(viewerId, likes.GetValueOrDefault(p.Id, PostLikeStats.None)))
+            .Select(p => p.ToResponse(viewerId, likes.GetValueOrDefault(p.Id, PostLikeStats.None), savedIds.Contains(p.Id)))
             .ToList();
 
         return new CursorPage<PostResponse>

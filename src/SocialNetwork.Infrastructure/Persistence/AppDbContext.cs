@@ -30,6 +30,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>, I
 
     public DbSet<PostLike> PostLikes => Set<PostLike>();
 
+    public DbSet<PostSave> PostSaves => Set<PostSave>();
+
     public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

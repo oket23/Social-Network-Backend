@@ -111,14 +111,17 @@ dotnet run --project src/SocialNetwork.Api
 | POST | `/users/me/follow-requests/{username}/accept` | Bearer | прийняти запит |
 | DELETE | `/users/me/follow-requests/{username}` | Bearer | відхилити запит |
 | POST | `/posts` | Bearer | новий пост (multipart: `caption` + 1–10 полів `files`; фото JPEG/PNG/WEBP ≤ 5 МБ, відео MP4/MOV/WEBM ≤ 50 МБ, разом ≤ 150 МБ); у відповіді `media[].type` = `"image"` / `"video"` |
-| GET | `/posts/{id}` | Bearer | один пост (у кожному пості також `likesCount` та `isLiked`) |
+| GET | `/posts/{id}` | Bearer | один пост (у кожному пості також `likesCount`, `isLiked` та `isSaved`) |
 | PUT | `/posts/{id}` | Bearer | змінити підпис `{ caption }` — лише автор (інакше `403`) |
 | DELETE | `/posts/{id}` | Bearer | видалити пост — лише автор (інакше `403`) |
 | POST | `/posts/{id}/like` | Bearer | поставити вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
 | DELETE | `/posts/{id}/like` | Bearer | зняти вподобайку → `{ postId, likesCount, isLiked }`; повторно — без змін |
+| POST | `/posts/{id}/save` | Bearer | зберегти допис (приватно, лише для себе) → `{ postId, isSaved }`; повторно — без змін |
+| DELETE | `/posts/{id}/save` | Bearer | зняти зі збережених → `{ postId, isSaved }`; повторно — без змін |
 | GET | `/feed?cursor&limit` | Bearer | стрічка, новіші зверху; `data: { items, nextCursor }` |
 | GET | `/reels?cursor&limit` | Bearer | Reels: дописи, де є хоча б одне відео; формат і правила видимості — як у `/feed` |
 | GET | `/users/{username}/posts?cursor&limit` | Bearer | пости користувача (сітка профілю); приватний акаунт — лише власнику й підписникам, іншим `403` |
+| GET | `/users/me/saved?cursor&limit` | Bearer | власні збережені дописи, новіші (за часом збереження) зверху |
 | GET | `/health` | — | стан API і БД |
 | GET | `/health/live` | — | лише «API живий», без БД (для пінгу UptimeRobot) |
 | GET | `/` | — | перенаправляє на `/scalar` (де документація увімкнена) |

@@ -22,6 +22,15 @@ public interface IPostService
     /// <summary>Знімає вподобайку; повторний виклик нічого не змінює. Допис має бути видимим, інакше 404/403.</summary>
     Task<PostLikeResponse> Unlike(Guid id, CancellationToken ct = default);
 
+    /// <summary>Зберігає допис; повторний виклик нічого не змінює. Допис має бути видимим, інакше 404/403.</summary>
+    Task<PostSaveResponse> Save(Guid id, CancellationToken ct = default);
+
+    /// <summary>Знімає зі збережених; повторний виклик нічого не змінює. Допис має бути видимим, інакше 404/403.</summary>
+    Task<PostSaveResponse> Unsave(Guid id, CancellationToken ct = default);
+
+    /// <summary>Збережені дописи поточного користувача, новіші (за часом збереження) зверху.</summary>
+    Task<CursorPage<PostResponse>> GetSavedPosts(GetPostsRequest request, CancellationToken ct = default);
+
     /// <summary>
     /// Стрічка, новіші зверху: пости всіх публічних акаунтів, власні та приватних акаунтів,
     /// на які поточний користувач підписаний.

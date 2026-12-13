@@ -98,6 +98,38 @@ public class PostsController : ControllerBase
         return Ok(new ApiSuccessResponse<PostLikeResponse>(like));
     }
 
+    /// <summary>Зберегти допис. Повторний запит нічого не змінює (200 з тим самим станом).</summary>
+    [HttpPost("{id:guid}/save")]
+    [ProducesResponseType<ApiSuccessResponse<PostSaveResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Save(Guid id, CancellationToken ct)
+    {
+        var save = await _postService.Save(id, ct);
+        return Ok(new ApiSuccessResponse<PostSaveResponse>(save));
+    }
+
+    /// <summary>Зняти зі збережених. Повторний запит нічого не змінює (200 з тим самим станом).</summary>
+    [HttpDelete("{id:guid}/save")]
+    [ProducesResponseType<ApiSuccessResponse<PostSaveResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Unsave(Guid id, CancellationToken ct)
+    {
+        var save = await _postService.Unsave(id, ct);
+        return Ok(new ApiSuccessResponse<PostSaveResponse>(save));
+    }
+
+    /// <summary>Збережені дописи поточного користувача, новіші зверху. Наступна сторінка — ?cursor={nextCursor}.</summary>
+    [HttpGet("/users/me/saved")]
+    [ProducesResponseType<ApiSuccessResponse<CursorPage<PostResponse>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetSavedPosts([FromQuery] GetPostsRequest request, CancellationToken ct)
+    {
+        var page = await _postService.GetSavedPosts(request, ct);
+        return Ok(new ApiSuccessResponse<CursorPage<PostResponse>>(page));
+    }
+
     /// <summary>Стрічка, новіші зверху. Наступна сторінка — ?cursor={nextCursor}.</summary>
     [HttpGet("/feed")]
     [ProducesResponseType<ApiSuccessResponse<CursorPage<PostResponse>>>(StatusCodes.Status200OK)]

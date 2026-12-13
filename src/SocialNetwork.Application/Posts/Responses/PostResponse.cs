@@ -24,6 +24,9 @@ public class PostResponse
 
     /// <summary>Чи вподобав допис поточний користувач (стан сердечка).</summary>
     public bool IsLiked { get; set; }
+
+    /// <summary>Чи зберіг допис поточний користувач (приватно, не видно іншим).</summary>
+    public bool IsSaved { get; set; }
 }
 
 public class PostMediaResponse
