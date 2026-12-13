@@ -177,6 +177,55 @@ public class SavedPostsTests
         Assert.False((await GetPost(author, post.Id)).IsSaved);
     }
 
+    [Fact]
+    public async Task SavedList_PaginatesBySaveTime_WithoutLossOrDuplicates()
+    {
+        var (author, _) = await CreateUser();
+        var (reader, _) = await CreateUser();
+        var posts = new List<Guid>();
+        for (var i = 0; i < 4; i++)
+        {
+            posts.Add((await CreatePost(author)).Id);
+        }
+
+        // Зберігаємо у зворотному порядку: час збереження не збігається з часом створення допису.
+        foreach (var id in Enumerable.Reverse(posts))
+        {
+            await Save(reader, id);
+        }
+
+        var page1 = await GetSaved(reader, "/users/me/saved?limit=2");
+        var page2 = await GetSaved(reader,
+            $"/users/me/saved?limit=2&cursor={Uri.EscapeDataString(page1.NextCursor!)}");
+
+        // Новіші збереження зверху: останнім зберегли posts[0].
+        Assert.Equal([posts[0], posts[1]], page1.Items.Select(p => p.Id));
+        Assert.Equal([posts[2], posts[3]], page2.Items.Select(p => p.Id));
+        Assert.Null(page2.NextCursor);
+    }
+
+    [Fact]
+    public async Task SavedList_HidesPostsThatAreNoLongerVisible()
+    {
+        var (author, authorAuth) = await CreateUser();
+        var post = await CreatePost(author);
+        var (reader, readerAuth) = await CreateUser();
+        await Save(reader, post.Id);
+
+        // Автор закрив акаунт: допис більше не видно — ні напряму, ні в "Збереженому".
+        await author.PutAsJsonAsync("/users/me",
+            new { username = authorAuth.User.Username, displayName = "Приватний", isPrivate = true });
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.GetAsync($"/posts/{post.Id}")).StatusCode);
+        Assert.Empty((await GetSaved(reader, "/users/me/saved?limit=50")).Items);
+
+        // Підписку прийнято — допис знову видно, і він знову в "Збереженому".
+        await reader.PostAsync($"/users/{authorAuth.User.Username}/follow", null);
+        await author.PostAsync($"/users/me/follow-requests/{readerAuth.User.Username}/accept", null);
+
+        Assert.Equal(post.Id, Assert.Single((await GetSaved(reader, "/users/me/saved?limit=50")).Items).Id);
+    }
+
     private async Task<(HttpClient Client, AuthResponse Auth)> CreateUser()
     {
         var auth = await _factory.CreateClient().Register();

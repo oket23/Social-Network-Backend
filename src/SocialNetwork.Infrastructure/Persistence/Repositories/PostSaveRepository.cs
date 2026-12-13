@@ -36,33 +36,4 @@ public class PostSaveRepository : IPostSaveRepository
             .Select(s => s.PostId)
             .ToListAsync(ct))
         .ToHashSet();
-
-    public async Task<List<Post>> GetSavedPosts(
-        Guid userId, (DateTime SavedAt, Guid PostId)? before, int take, CancellationToken ct = default)
-    {
-        var saves = _context.Set<PostSave>().Where(s => s.UserId == userId);
-        if (before is { } cursor)
-        {
-            // Лише CreatedAt < before губив би записи з таким самим часом — додаємо PostId як "тай-брейкер".
-            saves = saves.Where(s => s.CreatedAt < cursor.SavedAt
-                || (s.CreatedAt == cursor.SavedAt && s.PostId < cursor.PostId));
-        }
-
-        var orderedIds = await saves
-            .OrderByDescending(s => s.CreatedAt)
-            .ThenByDescending(s => s.PostId)
-            .Take(take)
-            .Select(s => s.PostId)
-            .ToListAsync(ct);
-
-        var posts = await _context.Set<Post>()
-            .Where(p => orderedIds.Contains(p.Id))
-            .Include(p => p.Author)
-            .Include(p => p.Media)
-            .AsSplitQuery()
-            .ToDictionaryAsync(p => p.Id, ct);
-
-        // Порядок за часом збереження, не за порядком вибірки постів із БД.
-        return orderedIds.Select(id => posts[id]).ToList();
-    }
 }

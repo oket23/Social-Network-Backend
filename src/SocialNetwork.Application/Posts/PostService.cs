@@ -204,9 +204,12 @@ public class PostService : IPostService
     public async Task<CursorPage<PostResponse>> GetSavedPosts(GetPostsRequest request, CancellationToken ct = default)
     {
         var viewerId = _currentUser.GetCurrentUserId();
-        var before = PostCursor.Decode(request.Cursor);
-        var posts = await _postSaveRepository.GetSavedPosts(viewerId, before, request.Limit + 1, ct);
-        return await ToPage(posts, request.Limit, viewerId, ct);
+        var saved = await _postRepository.GetSaved(viewerId, PostCursor.Decode(request.Cursor), request.Limit + 1, ct);
+        var savedAt = saved.ToDictionary(s => s.Post.Id, s => s.SavedAt);
+
+        // Курсор — час збереження, а не створення допису: саме за ним відсортований список.
+        return await ToPage(saved.Select(s => s.Post).ToList(), request.Limit, viewerId, ct,
+            last => PostCursor.Encode(savedAt[last.Id], last.Id));
     }
 
     private async Task<PostResponse> GetVisiblePost(Guid id, Guid viewerId, CancellationToken ct)
@@ -259,8 +262,12 @@ public class PostService : IPostService
     public Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default) =>
         _postRepository.CountByAuthor(authorId, ct);
 
-    /// <summary>Репозиторій повертає limit + 1 пост: якщо "зайвий" є — існує наступна сторінка.</summary>
-    private async Task<CursorPage<PostResponse>> ToPage(List<Post> posts, int limit, Guid viewerId, CancellationToken ct)
+    /// <summary>
+    /// Репозиторій повертає limit + 1 пост: якщо "зайвий" є — існує наступна сторінка.
+    /// encodeCursor — як закодувати курсор з останнього поста сторінки; за замовчуванням — час створення + Id.
+    /// </summary>
+    private async Task<CursorPage<PostResponse>> ToPage(
+        List<Post> posts, int limit, Guid viewerId, CancellationToken ct, Func<PostResponse, string>? encodeCursor = null)
     {
         var hasMore = posts.Count > limit;
         var pagePosts = posts.Take(limit).ToList();
@@ -274,7 +281,9 @@ public class PostService : IPostService
         return new CursorPage<PostResponse>
         {
             Items = items,
-            NextCursor = hasMore ? PostCursor.Encode(items[^1].CreatedAt, items[^1].Id) : null,
+            NextCursor = hasMore
+                ? encodeCursor?.Invoke(items[^1]) ?? PostCursor.Encode(items[^1].CreatedAt, items[^1].Id)
+                : null,
         };
     }
 
