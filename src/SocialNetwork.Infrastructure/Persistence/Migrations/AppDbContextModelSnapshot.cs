@@ -402,6 +402,30 @@ namespace SocialNetwork.Infrastructure.Persistence.Migrations
                     b.ToTable("post_media", (string)null);
                 });
 
+            modelBuilder.Entity("SocialNetwork.Domain.Posts.PostSave", b =>
+                {
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("PostId", "UserId")
+                        .HasName("pk_post_saves");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_post_saves_user_id_created_at");
+
+                    b.ToTable("post_saves", (string)null);
+                });
+
             modelBuilder.Entity("SocialNetwork.Domain.Storage.FailedFileDeletion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -727,6 +751,27 @@ namespace SocialNetwork.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_post_media_posts_post_id");
 
                     b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("SocialNetwork.Domain.Posts.PostSave", b =>
+                {
+                    b.HasOne("SocialNetwork.Domain.Posts.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_post_saves_posts_post_id");
+
+                    b.HasOne("SocialNetwork.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_post_saves_users_user_id");
+
+                    b.Navigation("Post");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SocialNetwork.Domain.Users.Follow", b =>

@@ -33,6 +33,41 @@ public class PostRepository : RepositoryBase<Post>, IPostRepository
     public Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default) =>
         Query.CountAsync(p => p.AuthorId == authorId, ct);
 
+    public async Task<List<(Post Post, DateTime SavedAt)>> GetSaved(
+        Guid userId, (DateTime SavedAt, Guid PostId)? before, int take, CancellationToken ct = default)
+    {
+        // Лише ті збережені, які користувач досі може бачити: якщо автор закрив акаунт чи користувач
+        // відписався від приватного — допис зникає зі "Збереженого" так само, як зі стрічки (GET /posts/{id} → 403).
+        var visible = VisibleTo(userId);
+        var saves = _context.Set<PostSave>().AsNoTracking()
+            .Where(s => s.UserId == userId && visible.Any(p => p.Id == s.PostId));
+
+        if (before is { } cursor)
+        {
+            // Курсор — час збереження + Id допису (сортуємо саме за ними, а не за часом створення допису).
+            saves = saves.Where(s => s.CreatedAt < cursor.SavedAt
+                || (s.CreatedAt == cursor.SavedAt && s.PostId < cursor.PostId));
+        }
+
+        var page = await saves
+            .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.PostId)
+            .Take(take)
+            .Select(s => new { s.PostId, s.CreatedAt })
+            .ToListAsync(ct);
+
+        var ids = page.Select(s => s.PostId).ToList();
+        var posts = await WithDetails(Query.Where(p => ids.Contains(p.Id)))
+            .AsSplitQuery()
+            .ToDictionaryAsync(p => p.Id, ct);
+
+        // Порядок — за часом збереження. Допис, видалений між двома запитами, просто пропускаємо.
+        return page
+            .Where(s => posts.ContainsKey(s.PostId))
+            .Select(s => (posts[s.PostId], s.CreatedAt))
+            .ToList();
+    }
+
     /// <summary>
     /// Дописи, які бачить viewer: публічних акаунтів, власні та приватних, на які він підписаний (Accepted).
     /// Те саме правило, що й IFollowService.CanSeeContent, але одним SQL-запитом для всієї стрічки:

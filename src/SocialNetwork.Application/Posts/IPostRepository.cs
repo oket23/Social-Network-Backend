@@ -26,4 +26,11 @@ public interface IPostRepository : IRepository<Post>
         Guid authorId, (DateTime CreatedAt, Guid Id)? before, int take, CancellationToken ct = default);
 
     Task<int> CountByAuthor(Guid authorId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Збережені користувачем дописи, які він досі може бачити, новіші (за часом збереження) зверху.
+    /// Збережені раніше за <paramref name="before"/> (час збереження + Id допису) не беруться.
+    /// </summary>
+    Task<List<(Post Post, DateTime SavedAt)>> GetSaved(
+        Guid userId, (DateTime SavedAt, Guid PostId)? before, int take, CancellationToken ct = default);
 }

@@ -6,7 +6,7 @@ namespace SocialNetwork.Application.Posts;
 public static class PostMapper
 {
     /// <summary>Пост має бути завантажений разом з Author і Media.</summary>
-    public static PostResponse ToResponse(this Post post, Guid viewerId, PostLikeStats likes) => new()
+    public static PostResponse ToResponse(this Post post, Guid viewerId, PostLikeStats likes, bool isSaved) => new()
     {
         Id = post.Id,
         Caption = post.Caption,
@@ -26,5 +26,6 @@ public static class PostMapper
         IsMine = post.AuthorId == viewerId,
         LikesCount = likes.LikesCount,
         IsLiked = likes.IsLiked,
+        IsSaved = isSaved,
     };
 }
