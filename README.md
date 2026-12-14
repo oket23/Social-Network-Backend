@@ -137,9 +137,35 @@ Rate limiting: 5 запитів/хв з однієї IP на `register`, `login`
   Код дійсний кілька хвилин; прострочився — `resend-confirmation`/`resend-phone-confirmation` або повторний `forgot-password`.
 - Реєстрація телефоном: `phoneNumber` у форматі E.164 (`+380501234567`), без `email`. Скидання пароля (`forgot-password`)
   поки працює лише через email.
-- Адресу вебверсії фронту треба додати в CORS (`Cors__AllowedOrigins__0` на Render), інакше браузер блокуватиме запити.
-  Для застосунку на телефоні CORS не потрібен.
+- Адресу вебверсії фронту треба додати в CORS (`Cors__AllowedOrigins__0`, `__1`, ... на Render), інакше браузер
+  блокуватиме запити. Для застосунку на телефоні CORS не потрібен.
+- Лічильники профілю (`postsCount`, `followersCount`, `followingCount`) і `followStatus` віддає `GET /users/{username}` —
+  і для чужого, і для власного профілю (`isMe: true`). `GET /users/me` — це особистий кабінет (email, телефон), без лічильників.
 - Типи для TypeScript можна згенерувати з `/openapi/v1.json` (наприклад, `openapi-typescript`).
+
+### Сесія: вхід, відновлення, вихід
+
+| Крок | Що робить клієнт | Запит |
+|---|---|---|
+| Вхід / реєстрація | зберігає `refreshToken` у захищеному сховищі (телефон: SecureStore; веб: localStorage), `accessToken` — лише в пам'яті | `POST /auth/login`, `POST /auth/register` |
+| Кожен запит | заголовок `Authorization: Bearer <accessToken>` | — |
+| Відповідь `401` | один раз оновлює пару токенів і повторює запит; паралельні запити чекають той самий refresh | `POST /auth/refresh { refreshToken }` |
+| Запуск застосунку / перезавантаження сторінки | бере збережений `refreshToken` і одразу робить refresh — так відновлюється сесія | `POST /auth/refresh` |
+| Refresh повернув `401` | сесія недійсна: видалити збережений токен, показати вхід | — |
+| Вихід | відкликає refresh-токен на сервері й видаляє його локально | `POST /auth/logout { refreshToken }` |
+
+Важливо:
+- Refresh-токен **одноразовий**: після кожного refresh зберігати новий. Якщо використати старий ще раз, сервер вирішить,
+  що токен вкрали, і **завершить усі сесії** користувача.
+- Зміна чи скидання пароля теж завершують усі сесії — після цього потрібен новий вхід.
+- Мережева помилка або `5xx` під час refresh — не привід виходити з акаунта: токен лишається, запит можна повторити.
+
+### Перед показом на staging
+
+1. За кілька хвилин до показу відкрити https://socialnetwork-api-staging.onrender.com/health і дочекатися відповіді:
+   безкоштовний Render засинає, і перший запит може йти до хвилини. Далі сервер не засинає, поки його пінгує UptimeRobot.
+2. Адреса вебзбірки має бути в CORS на Render (`Cors__AllowedOrigins__N`), інакше в браузері не працюватиме навіть вхід.
+3. Демо-акаунти (`yuno_author`, `yuno_viewer`) мають бути підтверджені заздалегідь; паролі — не в репозиторії й не в чаті.
 
 ## Конфігурація
 
@@ -152,7 +178,7 @@ Rate limiting: 5 запитів/хв з однієї IP на `register`, `login`
 | `Brevo:ApiKey`, `Brevo:FromEmail` | відправка через HTTP API Brevo; якщо `ApiKey` задано — замість SMTP (Render free блокує SMTP) | staging: Render |
 | `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:FromNumber` | відправка SMS через HTTP API Twilio; якщо порожні — SMS лише логуються (Dev) | staging: Render |
 | `Storage:*` | ServiceUrl, Region, AccessKey, SecretKey, BucketName, PublicBaseUrl — S3-сховище | Dev: RustFS; staging: Render (Supabase) |
-| `Cors:AllowedOrigins` | дозволені адреси фронту | Render (`Cors__AllowedOrigins__0=...`) |
+| `Cors:AllowedOrigins` | дозволені адреси фронту (без `/` в кінці) | Render: `Cors__AllowedOrigins__0`, `__1`, ... — по змінній на адресу |
 | `OpenApi:Enabled` | показувати `/scalar` поза Development | staging: `true` |
 
 У змінних середовища (Render, Docker) двокрапка замінюється на `__`: `Jwt__Key`, `ConnectionStrings__DefaultConnection`.
